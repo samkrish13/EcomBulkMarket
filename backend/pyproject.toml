@@ -1,0 +1,25 @@
+[project]
+name = "veg-market-backend"
+version = "0.1.0"
+description = "Bulk vegetable marketplace backend (FastAPI)"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi~=0.115.0",
+    "uvicorn[standard]~=0.30.0",
+    "pydantic~=2.9.0",
+    "pydantic-settings~=2.4.0",
+    "sqlalchemy~=2.0.32",
+    "alembic~=1.13.2",
+    "psycopg[binary]~=3.2.1",
+    "python-jose[cryptography]~=3.3.0",
+    "passlib[bcrypt]~=1.7.4",
+    "bcrypt~=4.2.0",
+    "python-multipart~=0.0.9",
+]
+
+[project.optional-dependencies]
+dev = ["ruff~=0.6.8", "pytest", "pytest-asyncio", "httpx"]
+
+[build-system]
+requires = ["setuptools", "wheel"]
+build-backend = "setuptools.build_meta"

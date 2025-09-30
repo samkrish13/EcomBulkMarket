@@ -1,0 +1,175 @@
+// Prisma schema for bulk vegetable marketplace
+// Run: pnpm prisma:generate && pnpm prisma:migrate
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql" // change to mysql/sqlite if needed
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  vendor
+  buyer
+  admin
+}
+
+enum OrderStatus {
+  pending
+  confirmed
+  packed
+  shipped
+  delivered
+  cancelled
+}
+
+enum PaymentMethod {
+  upi
+  card
+  cod
+}
+
+enum PaymentStatus {
+  pending
+  paid
+  failed
+}
+
+enum ProductCategory {
+  fruits
+  vegetables
+}
+
+enum FreshnessGrade {
+  A
+  B
+  C
+}
+
+enum QualityGrade {
+  Premium
+  Standard
+  Economy
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         UserRole
+  phone        String? 
+  address      String?
+  businessName String?
+  gstNumber    String?
+  rating       Float?   @default(0)
+  totalOrders  Int?     @default(0)
+  joinedDate   DateTime @default(now())
+  products     Product[] @relation("VendorProducts")
+  ordersBuyer  Order[]   @relation("BuyerOrders")
+  ordersVendor Order[]   @relation("VendorOrders")
+  sessions     Session[]
+  accounts     Account[]
+}
+
+model Product {
+  id                 String   @id @default(cuid())
+  vendor             User     @relation("VendorProducts", fields: [vendorId], references: [id])
+  vendorId           String
+  name               String
+  category           ProductCategory
+  description        String
+  pricePerKg         Float
+  minimumOrderKg     Float
+  availableQuantityKg Float
+  unit               String
+  freshness          FreshnessGrade
+  grade              QualityGrade
+  images             String[]
+  harvestDate        DateTime?
+  expiryDate         DateTime?
+  location           String
+  isActive           Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  orderItems         OrderItem[]
+}
+
+model OrderItem {
+  id          String  @id @default(cuid())
+  order       Order   @relation(fields: [orderId], references: [id])
+  orderId     String
+  product     Product @relation(fields: [productId], references: [id])
+  productId   String
+  productName String
+  quantityKg  Float
+  pricePerKg  Float
+  totalPrice  Float
+}
+
+model Order {
+  id              String        @id @default(cuid())
+  buyer           User          @relation("BuyerOrders", fields: [buyerId], references: [id])
+  buyerId         String
+  vendor          User          @relation("VendorOrders", fields: [vendorId], references: [id])
+  vendorId        String
+  items           OrderItem[]
+  totalAmount     Float
+  status          OrderStatus   @default(pending)
+  paymentMethod   PaymentMethod
+  paymentStatus   PaymentStatus @default(pending)
+  shippingAddress String
+  trackingNumber  String?
+  estimatedDelivery DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  shippingUpdates ShippingUpdate[]
+}
+
+model ShippingUpdate {
+  id          String   @id @default(cuid())
+  order       Order    @relation(fields: [orderId], references: [id])
+  orderId     String
+  status      String
+  location    String
+  timestamp   DateTime @default(now())
+  description String
+  estimatedDelivery DateTime?
+}
+
+// NextAuth.js models (optional, simplified) - adjust if using full adapter
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  user              User    @relation(fields: [userId], references: [id])
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?  @db.Text
+  access_token      String?  @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?  @db.Text
+  session_state     String?
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  user         User     @relation(fields: [userId], references: [id])
+  expires      DateTime
+}
+
+model VerificationToken {
+  identifier String
+  token      String @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
